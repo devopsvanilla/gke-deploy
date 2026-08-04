@@ -83,8 +83,12 @@ gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:${CO
 gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:${CLOUDBUILD_SA}" --role="roles/secretmanager.admin"
 ```
 
+# Caso esteja utilizando uma Service Account personalizada (ex: sa-gke-pipeline@poc-terraform-ansible.iam.gserviceaccount.com):
+# PIPELINE_SA="sa-gke-pipeline@${PROJECT_ID}.iam.gserviceaccount.com"
+# Substitua ${COMPUTE_SA} por ${PIPELINE_SA} nos comandos de binding acima.
+
 > [!NOTE]
-> **Papel na solução**: A Configuração de Permissões IAM garante o princípio do menor privilégio (Least Privilege), permitindo que a Service Account de execução compile imagens, acesse segredos no Secret Manager, publique logs e realize os deploys no GKE de forma segura.
+> **Papel na solução**: A Configuração de Permissões IAM garante o princípio do menor privilégio (Least Privilege), permitindo que a Service Account de execução (seja a padrão do Compute Engine ou uma personalizada como `sa-gke-pipeline`) compile imagens, acesse segredos no Secret Manager, publique logs e crie/execute os releases no Cloud Deploy de forma segura.
 
 ---
 

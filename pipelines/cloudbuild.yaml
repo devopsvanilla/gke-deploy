@@ -40,8 +40,18 @@ steps:
     args:
       - '-c'
       - |
+        set -e
         cat ./rendered/hello-world/templates/*.yaml > ./manifests.yaml
-        RELEASE_ID=$$(echo "release-${_TAG}" | tr '.' '-')
+        
+        # Gerar sufixo único usando SHORT_SHA ou BUILD_ID
+        SUFFIX="${SHORT_SHA}"
+        if [ -z "$$SUFFIX" ]; then
+          SUFFIX="${BUILD_ID}"
+        fi
+        
+        RELEASE_ID=$$(echo "rel-${_TAG}-$${SUFFIX}" | tr '.' '-' | tr '[:upper:]' '[:lower:]' | cut -c 1-63)
+        echo "=== Criando Release: $$RELEASE_ID no Cloud Deploy ==="
+        
         gcloud deploy releases create "$$RELEASE_ID" \
           --delivery-pipeline=hello-world-pipeline \
           --region=us-central1 \
