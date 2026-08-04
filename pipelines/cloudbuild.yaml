@@ -1,0 +1,49 @@
+substitutions:
+  _TAG: 'v1.0.0'
+
+steps:
+  # 1. Build Docker image
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - 'us-central1-docker.pkg.dev/$PROJECT_ID/hello-world-repo/hello-world:${_TAG}'
+      - '-t'
+      - 'us-central1-docker.pkg.dev/$PROJECT_ID/hello-world-repo/hello-world:latest'
+      - './app'
+
+  # 2. Push image to Artifact Registry (triggers Artifact Analysis vulnerability scan)
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - 'us-central1-docker.pkg.dev/$PROJECT_ID/hello-world-repo/hello-world:${_TAG}'
+
+  # 3. Render Helm Chart into Kubernetes manifest
+  - name: 'alpine/helm'
+    args:
+      - 'template'
+      - 'hello-world'
+      - './helm/hello-world'
+      - '--set'
+      - 'image.repository=us-central1-docker.pkg.dev/$PROJECT_ID/hello-world-repo/hello-world'
+      - '--set'
+      - 'image.tag=${_TAG}'
+      - '--output-dir'
+      - './rendered'
+
+  # 4. Create Cloud Deploy release
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        cat ./rendered/hello-world/templates/*.yaml > ./manifests.yaml
+        RELEASE_ID=$$(echo "release-${_TAG}" | tr '.' '-')
+        gcloud deploy releases create "$$RELEASE_ID" \
+          --delivery-pipeline=hello-world-pipeline \
+          --region=us-central1 \
+          --source=. \
+          --images=hello-world=us-central1-docker.pkg.dev/$PROJECT_ID/hello-world-repo/hello-world:${_TAG}
+
+images:
+  - 'us-central1-docker.pkg.dev/$PROJECT_ID/hello-world-repo/hello-world:${_TAG}'

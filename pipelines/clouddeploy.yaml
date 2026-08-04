@@ -1,0 +1,16 @@
+apiVersion: deploy.cloud.google.com/v1
+kind: DeliveryPipeline
+metadata:
+  name: hello-world-pipeline
+description: Delivery pipeline for Hello World application on GKE
+serialPipeline:
+  stages:
+    - targetId: gke-target
+---
+apiVersion: deploy.cloud.google.com/v1
+kind: Target
+metadata:
+  name: gke-target
+description: Target GKE cluster
+gke:
+  cluster: projects/poc-terraform-ansible/locations/us-central1/clusters/gke-devsecops-cluster
