@@ -69,7 +69,7 @@ PROJECT_NUMBER=$(gcloud projects describe $PROJECT_ID --format="value(projectNum
 COMPUTE_SA="${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"
 CLOUDBUILD_SA="service-${PROJECT_NUMBER}@gcp-sa-cloudbuild.iam.gserviceaccount.com"
 
-# 1. Permissões para a Service Account Padrão do Compute/Build (CI/CD execution)
+# 1. Permissões para a Service Account Padrão do Compute (CI/CD execution)
 gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:${COMPUTE_SA}" --role="roles/artifactregistry.writer"
 gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:${COMPUTE_SA}" --role="roles/storage.admin"
 gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:${COMPUTE_SA}" --role="roles/storage.objectViewer"
@@ -79,16 +79,32 @@ gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:${CO
 gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:${COMPUTE_SA}" --role="roles/logging.logWriter"
 gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:${COMPUTE_SA}" --role="roles/iam.serviceAccountUser"
 
-# 2. Permissão de Secret Manager para o agente interno do Cloud Build (Obrigatório para conexões v2)
+# 2. Permissões para a Service Account dedicada (sa-gke-pipeline)
+PIPELINE_SA="sa-gke-pipeline@${PROJECT_ID}.iam.gserviceaccount.com"
+gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:${PIPELINE_SA}" --role="roles/artifactregistry.writer"
+gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:${PIPELINE_SA}" --role="roles/storage.admin"
+gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:${PIPELINE_SA}" --role="roles/storage.objectViewer"
+gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:${PIPELINE_SA}" --role="roles/clouddeploy.releaser"
+gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:${PIPELINE_SA}" --role="roles/clouddeploy.jobRunner"
+gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:${PIPELINE_SA}" --role="roles/container.developer"
+gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:${PIPELINE_SA}" --role="roles/logging.logWriter"
+gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:${PIPELINE_SA}" --role="roles/iam.serviceAccountUser"
+
+# 3. Permissão de atuação (ActAs) entre a sa-gke-pipeline e a Service Account do Compute Engine
+gcloud iam service-accounts add-iam-policy-binding ${COMPUTE_SA} \
+  --member="serviceAccount:${PIPELINE_SA}" \
+  --role="roles/iam.serviceAccountUser"
+
+# 4. Permissão de Secret Manager para o agente interno do Cloud Build (Obrigatório para conexões v2)
 gcloud projects add-iam-policy-binding $PROJECT_ID --member="serviceAccount:${CLOUDBUILD_SA}" --role="roles/secretmanager.admin"
 ```
 
-# Caso esteja utilizando uma Service Account personalizada (ex: sa-gke-pipeline@poc-terraform-ansible.iam.gserviceaccount.com):
-# PIPELINE_SA="sa-gke-pipeline@${PROJECT_ID}.iam.gserviceaccount.com"
-# Substitua ${COMPUTE_SA} por ${PIPELINE_SA} nos comandos de binding acima.
+> [!IMPORTANT]
+> **Acesso a Buckets do Cloud Deploy (`storage.admin`)**:
+> Ao criar releases (`gcloud deploy releases create`), o Cloud Deploy cria e lê automaticamente um bucket de staging no Cloud Storage (com sufixo `_clouddeploy`). A Service Account precisa obrigatoriamente do papel **`roles/storage.admin`** para obter a permissão `storage.buckets.get` e realizar o upload dos artefatos de deploy.
 
 > [!NOTE]
-> **Papel na solução**: A Configuração de Permissões IAM garante o princípio do menor privilégio (Least Privilege), permitindo que a Service Account de execução (seja a padrão do Compute Engine ou uma personalizada como `sa-gke-pipeline`) compile imagens, acesse segredos no Secret Manager, publique logs e crie/execute os releases no Cloud Deploy de forma segura.
+> **Papel na solução**: A Configuração de Permissões IAM garante o princípio do menor privilégio (Least Privilege), permitindo que as Service Accounts de execução (`COMPUTE_SA` e `sa-gke-pipeline`) compilem imagens, acessem segredos no Secret Manager, publiquem logs no Cloud Logging e criem/executem os releases no Cloud Deploy de forma totalmente autorizada.
 
 ---
 

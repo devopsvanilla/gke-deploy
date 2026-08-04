@@ -36,6 +36,7 @@ Este procedimento é ideal para quem prefere realizar o provisionamento visualme
 
 ## 🔐 2. Configuração de Permissões IAM (IAM & Admin)
 
+### 2.1 Permissões para a Service Account Padrão do Compute Engine
 1. No menu lateral, acesse **IAM e Administração** > **IAM**.
 2. Localize a Service Account Padrão do Compute Engine (formato `<PROJECT_NUMBER>-compute@developer.gserviceaccount.com`).
 3. Clique no ícone de lápis ✏️ (**Editar participante**) ao lado da Service Account.
@@ -50,15 +51,43 @@ Este procedimento é ideal para quem prefere realizar o provisionamento visualme
    - **Usuário da conta de serviço** (`roles/iam.serviceAccountUser`)
 5. Clique em **Salvar**.
 
-### Permissão para o Agente do Cloud Build (Secret Manager)
-1. Na mesma tela de **IAM**, marque a opção **Incluir concessões de papel fornecidas pelo Google** no canto superior direito.
+### 2.2 Permissões para a Service Account Dedicada (`sa-gke-pipeline`)
+Se você utilizar a Service Account personalizada `sa-gke-pipeline@poc-terraform-ansible.iam.gserviceaccount.com` (criada pelo Terraform ou manualmente):
+1. Na mesma tela de **IAM**, se a conta ainda não existir na lista principal, clique em **+ Conceder Acesso** no topo da página.
+2. Em **Novos participantes**, digite o e-mail: `sa-gke-pipeline@<PROJECT_ID>.iam.gserviceaccount.com`.
+3. Atribua os papéis:
+   - **Liberador do Cloud Deploy** (`roles/clouddeploy.releaser`)
+   - **Executor de jobs do Cloud Deploy** (`roles/clouddeploy.jobRunner`)
+   - **Escritor do Artifact Registry** (`roles/artifactregistry.writer`)
+   - **Administrador do Storage** (`roles/storage.admin`)
+   - **Visualizador de objetos do Storage** (`roles/storage.objectViewer`)
+   - **Desenvolvedor do Kubernetes Engine** (`roles/container.developer`)
+   - **Gravação de logs** (`roles/logging.logWriter`)
+   - **Usuário da conta de serviço** (`roles/iam.serviceAccountUser`)
+4. Clique em **Salvar**.
+
+### 2.3 Vincular Permissão de Atuação (ActAs) na Conta do Compute Engine
+1. No menu lateral, acesse **IAM e Administração** > **Contas de Serviço**.
+2. Clique no nome da Service Account do Compute Engine (`<PROJECT_NUMBER>-compute@developer.gserviceaccount.com`).
+3. Acesse a aba **Permissões** no menu superior da conta de serviço.
+4. Clique no botão **+ Conceder Acesso**.
+5. Em **Novos participantes**, insira: `sa-gke-pipeline@<PROJECT_ID>.iam.gserviceaccount.com`.
+6. Selecione o papel **Usuário da conta de serviço** (`roles/iam.serviceAccountUser`).
+7. Clique em **Salvar**.
+
+### 2.4 Permissão para o Agente do Cloud Build (Secret Manager)
+1. De volta à tela de **IAM**, marque a opção **Incluir concessões de papel fornecidas pelo Google** no canto superior direito.
 2. Localize a conta do agente Cloud Build (formato `service-<PROJECT_NUMBER>@gcp-sa-cloudbuild.iam.gserviceaccount.com`).
 3. Clique no lápis ✏️ e adicione o papel:
    - **Administrador do Secret Manager** (`roles/secretmanager.admin`)
 4. Clique em **Salvar**.
 
+> [!IMPORTANT]
+> **Acesso a Buckets do Cloud Deploy (`Administrador do Storage`)**:
+> Ao criar releases (`gcloud deploy releases create`), o Cloud Deploy cria e gerencia automaticamente um bucket de staging no Cloud Storage (com sufixo `_clouddeploy`). A Service Account precisa do papel **Administrador do Storage** (`roles/storage.admin`) para possuir a permissão `storage.buckets.get` e realizar o envio dos pacotes da release.
+
 > [!NOTE]
-> **Papel na solução**: As Permissões IAM concedem à Service Account de execução e ao agente do Cloud Build as credenciais estritas para compilar o código, gravar no repositório de imagens, gerenciar segredos e publicar as releases no Kubernetes de forma segura.
+> **Papel na solução**: As Permissões IAM concedem às Service Accounts de execução (`Compute SA` e `sa-gke-pipeline`) e ao agente do Cloud Build as credenciais estritas para compilar o código, gravar no repositório de imagens, gerenciar segredos, gravar logs e publicar/executar as releases no Cloud Deploy de forma totalmente autorizada.
 
 ---
 
