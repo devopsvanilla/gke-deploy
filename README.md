@@ -38,7 +38,7 @@ flowchart TD
 - **Artifact Registry**: Repositório de imagens Docker privadas (`hello-world-repo`).
 - **Artifact Analysis**: Scan automático de vulnerabilidades em imagens salvas.
 - **Binary Authorization**: Validação de conformidade das imagens autorizadas a rodar no GKE.
-- **Cloud Build**: Esteira de Integração Contínua (CI) com substituições parametrizadas (`_TAG`).
+- **Cloud Build**: Esteira de Integração Contínua (CI) com gatilho automatizado (`hello-world-trigger`) configurado para acionar a cada `git push` no repositório (branches `main`/`master`) ao modificar arquivos em `app/**`, `helm/**`, `pipelines/**` ou `skaffold.yaml`, além de suporte a disparos manuais.
 - **Cloud Deploy**: Esteira de Entrega Contínua (CD) com liberação progressiva (`hello-world-pipeline`).
 - **Secret Manager**: Gestão de segredos e credenciais seguras (`app-hello-world-secret`).
 - **Cloud Logging & Cloud Monitoring**: Ingestão de logs, monitoramento de saúde do cluster e aplicação.
@@ -57,6 +57,10 @@ bash scripts/install-prerequisites.sh
 
 > [!NOTE]
 > Para consultar a descrição detalhada e exemplos práticos de uso de cada uma dessas ferramentas, consulte a documentação dedicada em [K8S-TOOLS.md](file:///wsl.localhost/Ubuntu-24.04/home/devopsvanilla/_prj/devopsvanilla/gke-deploy/K8S-TOOLS.md).
+> Para um guia de como realizar toda a configuração de infraestrutura, conexão do repositório no Cloud Build (2ª Geração) e esteiras do Cloud Deploy **exclusivamente via `gcloud` CLI** sem utilizar Terraform, consulte [deploy-manual-cli.md](file:///wsl.localhost/Ubuntu-24.04/home/devopsvanilla/_prj/devopsvanilla/gke-deploy/deploy-manual-cli.md).
+> Para o passo a passo completo de realização dessa mesma configuração utilizando **exclusivamente o Console do GCP (Interface Web)**, consulte [deploy-manual-console.md](file:///wsl.localhost/Ubuntu-24.04/home/devopsvanilla/_prj/devopsvanilla/gke-deploy/deploy-manual-console.md).
+
+
 
 Após a instalação, certifique-se de estar autenticado no GCP e com o projeto `poc-terraform-ansible` selecionado:
 ```bash
@@ -89,7 +93,26 @@ Caso prefira validar manualmente os principais componentes instalados:
 
 ## Como Implantar
 
-### Passo 1: Provisionar a Infraestrutura via Terraform
+### Passo 1: Configurar a Conexão do Repositório GitHub (Cloud Build v2)
+
+Caso vá utilizar o acionamento automático por `git push` via gatilho do Cloud Build, configure a conexão única do repositório no GCP:
+
+1. **Criar a conexão no Cloud Build**:
+   ```bash
+   gcloud builds connections create github github-conn --region=us-central1
+   ```
+2. **Autorizar no navegador**:
+   Acesse a URL retornada no terminal para autorizar o acesso do Cloud Build à sua conta do GitHub.
+
+3. **Vincular o repositório**:
+   ```bash
+   gcloud builds repositories create gke-deploy \
+     --remote-uri=https://github.com/devopsvanilla/gke-deploy.git \
+     --connection=github-conn \
+     --region=us-central1
+   ```
+
+### Passo 2: Provisionar a Infraestrutura via Terraform
 
 ```bash
 cd terraform
@@ -103,16 +126,18 @@ Ao finalizar, execute o comando exibido no output para configurar o `kubectl`:
 gcloud container clusters get-credentials gke-devsecops-cluster --region us-central1 --project poc-terraform-ansible
 ```
 
-### Passo 2: Executar o Pipeline DevSecOps (Cloud Build)
+### Passo 3: Executar o Pipeline DevSecOps (Cloud Build)
 
-Volte à raiz do repositório e submeta o pipeline de compilação, teste e criação de release:
+Com o gatilho `hello-world-trigger` provisionado no Terraform, você possui duas opções para acionar a esteira de CI/CD:
 
-```bash
-cd ..
-gcloud builds submit --config=pipelines/cloudbuild.yaml .
-```
+* **Opção A (Automática por Commit em arquivos de app/infra)**: Atualize qualquer arquivo em `app/**`, `helm/**`, `pipelines/**` ou `skaffold.yaml` e efetue um `git commit` / `git push` no repositório. O gatilho do Cloud Build interceptará a alteração e iniciará automaticamente a compilação, análise DevSecOps e o deploy no Cloud Deploy. Alterações apenas em documentação (`*.md`) ou `terraform/` são ignoradas.
+* **Opção B (Manual via CLI)**: Caso deseje acionar o pipeline imediatamente sem realizar alterações no repositório, execute na raiz do projeto:
+  ```bash
+  cd ..
+  gcloud builds submit --config=pipelines/cloudbuild.yaml .
+  ```
 
-### Passo 3: Promover a Release no Cloud Deploy
+### Passo 4: Promover a Release no Cloud Deploy
 
 Verifique a release criada e acompanhe o rollout no GKE:
 
@@ -121,13 +146,14 @@ gcloud deploy releases list --delivery-pipeline=hello-world-pipeline --region=us
 gcloud deploy rollouts list --delivery-pipeline=hello-world-pipeline --region=us-central1
 ```
 
-### Passo 4: Validar a Implantação
+### Passo 5: Validar a Implantação
 
 Execute o script de verificação automatizada:
 
 ```bash
 bash scripts/verify-deployment.sh
 ```
+
 
 ---
 

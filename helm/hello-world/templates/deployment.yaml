@@ -26,6 +26,12 @@ spec:
           env:
             - name: NODE_ENV
               value: {{ .Values.env.NODE_ENV | quote }}
+            {{- if .Values.secret.enabled }}
+            - name: APP_SECRET_NAME
+              value: {{ .Values.secret.name | quote }}
+            {{- end }}
+
+
           livenessProbe:
             httpGet:
               path: /health

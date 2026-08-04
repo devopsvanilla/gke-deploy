@@ -21,3 +21,24 @@ variable "artifact_repo_name" {
   type        = string
   default     = "hello-world-repo"
 }
+
+variable "github_owner" {
+  description = "GitHub repository owner"
+  type        = string
+  default     = "devopsvanilla"
+}
+
+variable "github_repo_name" {
+  description = "GitHub repository name"
+  type        = string
+  default     = "gke-deploy"
+}
+
+variable "app_secret_value" {
+  description = "Initial secret payload value for app-hello-world-secret"
+  type        = string
+  default     = "hello-world-secret-value-v1"
+  sensitive   = true
+}
+
+

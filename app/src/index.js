@@ -13,8 +13,12 @@ const server = http.createServer((req, res) => {
   res.end(JSON.stringify({
     message: 'Hello World from GKE!',
     timestamp: new Date().toISOString(),
-    env: process.env.NODE_ENV || 'production'
+    env: process.env.NODE_ENV || 'production',
+    secretConfigured: process.env.APP_SECRET_NAME ? true : false,
+    secretName: process.env.APP_SECRET_NAME || null
   }));
+
+
 });
 
 server.listen(PORT, () => {

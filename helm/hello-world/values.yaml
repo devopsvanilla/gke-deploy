@@ -31,3 +31,9 @@ securityContext:
 
 env:
   NODE_ENV: production
+
+secret:
+  enabled: true
+  name: app-hello-world-secret
+
+

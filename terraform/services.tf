@@ -21,8 +21,9 @@ resource "google_secret_manager_secret" "app_secret" {
 
 resource "google_secret_manager_secret_version" "app_secret_initial" {
   secret      = google_secret_manager_secret.app_secret.id
-  secret_data = "hello-world-secret-value-v1"
+  secret_data = var.app_secret_value
 }
+
 
 # Binary Authorization Policy
 resource "google_binary_authorization_policy" "policy" {
@@ -138,6 +139,14 @@ resource "google_project_iam_member" "compute_sa_act_as" {
   member  = "serviceAccount:${data.google_project.project.number}-compute@developer.gserviceaccount.com"
 }
 
+# Secret Manager access for Cloud Build Service Agent (Required for Cloud Build v2 GitHub Connections)
+resource "google_project_iam_member" "cloudbuild_sa_secret_admin" {
+  project = var.project_id
+  role    = "roles/secretmanager.admin"
+  member  = "serviceAccount:service-${data.google_project.project.number}@gcp-sa-cloudbuild.iam.gserviceaccount.com"
+}
+
+
 # Org Policy: Allow VM External IP Access
 resource "google_project_organization_policy" "allow_external_ips" {
   project    = var.project_id
@@ -149,3 +158,36 @@ resource "google_project_organization_policy" "allow_external_ips" {
     }
   }
 }
+
+# Cloud Build Trigger (Automatic CI/CD pipeline execution on git push)
+resource "google_cloudbuild_trigger" "app_deploy_trigger" {
+  name            = "hello-world-trigger"
+  description     = "Dispara automaticamente a esteira DevSecOps ao submeter commits no repositório"
+  location        = var.region
+  filename        = "pipelines/cloudbuild.yaml"
+  service_account = google_service_account.pipeline_sa.id
+
+  included_files = [
+    "app/**",
+    "helm/**",
+    "pipelines/**",
+    "skaffold.yaml"
+  ]
+
+  repository_event_config {
+    repository = "projects/${var.project_id}/locations/${var.region}/connections/github-conn/repositories/gke-deploy"
+    push {
+      branch = "^(main|master)$"
+    }
+  }
+
+  substitutions = {
+    _TAG = "v1.0.0"
+  }
+
+  depends_on = [google_project_service.services]
+}
+
+
+
+

@@ -1,6 +1,9 @@
 substitutions:
   _TAG: 'v1.0.0'
 
+options:
+  logging: CLOUD_LOGGING_ONLY
+
 steps:
   # 1. Build Docker image
   - name: 'gcr.io/cloud-builders/docker'
