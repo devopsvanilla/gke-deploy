@@ -189,6 +189,16 @@ resource "google_project_organization_policy" "allow_external_ips" {
   }
 }
 
+# GCS Storage Bucket for Pipeline Artifacts (Cloud Build & Cloud Deploy staging)
+resource "google_storage_bucket" "pipeline_artifacts" {
+  name                        = var.pipeline_bucket_name
+  location                    = var.region
+  force_destroy               = true
+  uniform_bucket_level_access = true
+
+  depends_on = [google_project_service.services]
+}
+
 # Cloud Build Trigger (Automatic CI/CD pipeline execution on git push)
 resource "google_cloudbuild_trigger" "app_deploy_trigger" {
   name            = "hello-world-trigger"
@@ -212,11 +222,16 @@ resource "google_cloudbuild_trigger" "app_deploy_trigger" {
   }
 
   substitutions = {
-    _TAG = "v1.0.0"
+    _TAG             = "v1.0.0"
+    _PIPELINE_BUCKET = google_storage_bucket.pipeline_artifacts.name
   }
 
-  depends_on = [google_project_service.services]
+  depends_on = [
+    google_project_service.services,
+    google_storage_bucket.pipeline_artifacts
+  ]
 }
+
 
 
 

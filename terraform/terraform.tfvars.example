@@ -1,0 +1,29 @@
+# ==============================================================================
+# Exemplo de Configuração de Variáveis do Terraform (terraform.tfvars.example)
+# Copie este arquivo para 'terraform.tfvars' e ajuste os valores conforme necessário.
+# ==============================================================================
+
+# ID do Projeto no GCP (Google Cloud Platform)
+project_id = "poc-terraform-ansible"
+
+# Região GCP para alocação dos recursos
+region = "us-central1"
+
+# Nome do Cluster Kubernetes (GKE Autopilot)
+cluster_name = "gke-devsecops-cluster"
+
+# Nome do repositório no Artifact Registry para imagens Docker
+artifact_repo_name = "hello-world-repo"
+
+# Proprietário / Organização do repositório no GitHub
+github_owner = "devopsvanilla"
+
+# Nome do repositório no GitHub
+github_repo_name = "gke-deploy"
+
+# Valor inicial da Secret no Secret Manager (utilizada pela aplicação)
+app_secret_value = "hello-world-secret-value-v1"
+
+# Nome do bucket GCS para artefatos de pipeline (Cloud Build / Cloud Deploy)
+pipeline_bucket_name = "poc-terraform-ansible-pipeline-artifacts"
+

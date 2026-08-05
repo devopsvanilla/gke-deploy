@@ -17,3 +17,9 @@ output "get_credentials_command" {
   description = "Command to configure kubectl credentials"
   value       = "gcloud container clusters get-credentials ${google_container_cluster.primary.name} --region ${var.region} --project ${var.project_id}"
 }
+
+output "pipeline_artifacts_bucket" {
+  description = "Bucket GCS para artefatos e staging do pipeline"
+  value       = google_storage_bucket.pipeline_artifacts.name
+}
+

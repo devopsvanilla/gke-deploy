@@ -41,4 +41,11 @@ variable "app_secret_value" {
   sensitive   = true
 }
 
+variable "pipeline_bucket_name" {
+  description = "Nome do bucket GCS para artefatos de pipeline (Cloud Build / Cloud Deploy)"
+  type        = string
+  default     = "poc-terraform-ansible-pipeline-artifacts"
+}
+
+
 
